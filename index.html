@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#071633">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>Jogo do Papaleguas — Mototáxi de Avaré</title>
+<style>
+:root{--marinho:#071633;--marinho2:#0b2148;--dourado:#d9a93c;--dourado2:#f2cf7a;--creme:#f7efdc;--creme2:#cfc3a5;--verde:#37c978;--sombra:0 18px 44px rgba(0,0,0,.5)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--creme);min-height:100dvh;overflow-x:hidden;user-select:none;-webkit-user-select:none;
+background:radial-gradient(900px 500px at 85% -10%,rgba(217,169,60,.22),transparent 60%),radial-gradient(800px 600px at -10% 110%,rgba(38,84,180,.35),transparent 60%),linear-gradient(180deg,#050f26,#071633 45%,#04101f)}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:12px 12px 18px}
+.tela{display:none}.tela.ativa{display:block;animation:entra .35s ease}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;border-radius:28px;overflow:hidden;box-shadow:var(--sombra);border:3px solid var(--dourado);outline:2px solid rgba(242,207,122,.45);outline-offset:-9px;height:min(66dvh,600px);min-height:460px;background:#050f26}
+.hero img.capa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.hero .veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,13,32,.66),transparent 32%,transparent 52%,rgba(4,13,32,.92))}
+.hero .titulo{position:absolute;left:0;right:0;top:0;padding:20px 16px 0;text-align:center;z-index:3}
+.selo{display:inline-block;background:linear-gradient(180deg,var(--dourado2),var(--dourado));color:#241a02;font-weight:800;letter-spacing:.14em;font-size:11px;padding:6px 14px;border-radius:999px;text-transform:uppercase}
+h1{margin:10px 0 2px;font-size:clamp(34px,9vw,54px);line-height:1.02;background:linear-gradient(180deg,#fff8e6,var(--dourado2) 60%,var(--dourado));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.sub{margin:2px 0 0;font-size:clamp(15px,4vw,19px);color:var(--creme);font-weight:600}
+.legenda{position:absolute;left:14px;right:14px;bottom:14px;z-index:3;background:rgba(4,13,32,.78);border:1.5px solid rgba(242,207,122,.65);border-radius:18px;padding:12px 14px;font-size:16px;line-height:1.35;text-align:center}
+.botoes{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.btn{border:none;border-radius:999px;padding:18px 22px;font-size:21px;font-weight:800;letter-spacing:.02em;box-shadow:var(--sombra)}
+.btn:active{transform:scale(.98)}
+.btn-ouro{background:linear-gradient(180deg,var(--dourado2),var(--dourado));color:#241a02}
+.btn-marinho{background:linear-gradient(180deg,var(--marinho2),var(--marinho));color:var(--creme);border:2px solid var(--dourado)}
+.como{margin-top:16px;background:rgba(11,33,72,.72);border:1.5px solid rgba(242,207,122,.4);border-radius:20px;padding:14px 16px;font-size:15.5px;line-height:1.5}
+.como b{color:var(--dourado2)}
+/* ===== jogo ===== */
+.hud{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
+.caixa{flex:1;background:rgba(11,33,72,.85);border:1.5px solid rgba(242,207,122,.55);border-radius:16px;padding:7px 6px;text-align:center}
+.caixa small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--creme2);font-weight:700}
+.caixa strong{font-size:23px;color:var(--dourado2);line-height:1.1}
+#btn-pausar{flex:0 0 auto;border-radius:16px;border:2px solid var(--dourado);background:linear-gradient(180deg,var(--marinho2),var(--marinho));color:var(--creme);font-size:17px;font-weight:800;padding:0 18px}
+.palco{position:relative;border-radius:26px;overflow:hidden;border:3px solid var(--dourado);outline:2px solid rgba(242,207,122,.45);outline-offset:-9px;box-shadow:var(--sombra);height:min(58dvh,560px);min-height:420px;background:#050f26}
+.palco img.cenario{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.personagem{position:absolute;bottom:4.5%;height:46%;transform:translateX(-50%);filter:drop-shadow(0 10px 10px rgba(0,0,0,.55));pointer-events:none;will-change:left}
+.personagem.espelhado{transform:translateX(-50%) scaleX(-1)}
+#papa{height:52%;z-index:5}
+.npc{z-index:4}
+.balao{position:absolute;z-index:8;max-width:62%;background:var(--creme);color:#1c1607;border:2.5px solid var(--dourado);border-radius:18px;padding:10px 13px;font-size:16.5px;font-weight:700;line-height:1.3;box-shadow:var(--sombra);transform:translate(-50%,-100%);display:none}
+.balao:after{content:"";position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--dourado);border-bottom:none}
+.pontos-voando{position:absolute;z-index:9;font-size:30px;font-weight:900;color:var(--dourado2);text-shadow:0 2px 10px rgba(0,0,0,.8);transform:translate(-50%,-50%);animation:sobe 1.4s ease-out forwards;pointer-events:none}
+@keyframes sobe{to{transform:translate(-50%,-190%);opacity:0}}
+.aviso-fase{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(4,13,32,.55);text-align:center}
+.aviso-fase div{font-size:clamp(30px,8vw,46px);font-weight:900;color:var(--dourado2);text-shadow:0 3px 16px rgba(0,0,0,.8);padding:0 16px}
+.controles{display:flex;gap:12px;margin-top:14px}
+.controle{flex:1;border-radius:22px;border:2.5px solid var(--dourado);background:linear-gradient(180deg,var(--marinho2),var(--marinho));color:var(--creme);font-size:19px;font-weight:900;padding:20px 6px;box-shadow:var(--sombra);touch-action:none}
+.controle .seta{display:block;font-size:34px;line-height:1;color:var(--dourado2)}
+.controle.pressionado{background:linear-gradient(180deg,var(--dourado2),var(--dourado));color:#241a02}
+.controle.pressionado .seta{color:#241a02}
+.dica{text-align:center;color:var(--creme2);font-size:14px;margin:10px 4px 0;line-height:1.4}
+/* pausa e fim */
+.sobreposicao{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(3,9,24,.82);padding:18px}
+.sobreposicao.ativa{display:flex}
+.cartao{width:min(440px,100%);background:linear-gradient(180deg,var(--marinho2),var(--marinho));border:3px solid var(--dourado);outline:2px solid rgba(242,207,122,.45);outline-offset:-9px;border-radius:28px;padding:28px 22px;text-align:center;box-shadow:var(--sombra)}
+.cartao h2{margin:0 0 6px;font-size:36px;color:var(--dourado2)}
+.cartao p{margin:6px 0;font-size:17px;line-height:1.45}
+.cartao .pontuacao{font-size:54px;font-weight:900;color:var(--dourado2);line-height:1.1}
+.cartao img{width:150px;border-radius:20px;border:2px solid var(--dourado);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- INÍCIO -->
+  <section id="tela-inicio" class="tela ativa">
+    <div class="hero">
+      <img class="capa" src="assets/capa.jpg" alt="Papaleguas, o mototaxista de Avaré, ao lado da moto vermelha">
+      <div class="veu"></div>
+      <div class="titulo">
+        <span class="selo">Mototáxi de Avaré</span>
+        <h1>Jogo do Papaleguas</h1>
+        <p class="sub">O mototaxista mais rápido da cidade!</p>
+      </div>
+      <div class="legenda">Ande pelo ponto, cumprimente os passageiros e os colegas, pegue as corridas e junte pontos!</div>
+    </div>
+    <div class="botoes">
+      <button class="btn btn-ouro" id="btn-jogar">▶ Jogar</button>
+      <button class="btn btn-marinho" id="btn-instalar" style="display:none">Instalar aplicativo</button>
+    </div>
+    <div class="como">
+      <b>Como jogar:</b> use os botões grandes para o Papaleguas andar e correr pelo ponto.
+      Quando ele passar perto de um passageiro ou de um colega, eles conversam sozinhos,
+      com voz, e você ganha <b>10 pontos</b> por corrida. Junte o máximo de pontos antes do tempo acabar!
+    </div>
+  </section>
+
+  <!-- JOGO -->
+  <section id="tela-jogo" class="tela">
+    <div class="hud">
+      <div class="caixa"><small>Pontos</small><strong id="hud-pontos">0</strong></div>
+      <div class="caixa"><small>Fase</small><strong id="hud-fase">1</strong></div>
+      <div class="caixa"><small>Tempo</small><strong id="hud-tempo">90</strong></div>
+      <button id="btn-pausar">❚❚ Pausar</button>
+    </div>
+    <div class="palco" id="palco">
+      <img class="cenario" src="assets/cenario-ponto.jpg" alt="Ponto de mototáxi à noite em Avaré">
+      <img id="papa" class="personagem" src="assets/papa-parado.png" alt="Papaleguas">
+      <div class="balao" id="balao-npc"></div>
+      <div class="balao" id="balao-papa"></div>
+      <div class="aviso-fase" id="aviso-fase"><div id="aviso-fase-texto">Fase 2!</div></div>
+    </div>
+    <div class="controles">
+      <button class="controle" id="btn-esquerda"><span class="seta">◀</span>Andar</button>
+      <button class="controle" id="btn-correr"><span class="seta">⚡</span>Correr</button>
+      <button class="controle" id="btn-direita"><span class="seta">▶</span>Andar</button>
+    </div>
+    <p class="dica">Segure o botão para andar. Passe perto dos passageiros e dos colegas: eles falam com o Papaleguas sozinhos!</p>
+  </section>
+</div>
+
+<!-- PAUSA -->
+<div class="sobreposicao" id="pausa">
+  <div class="cartao">
+    <h2>Pausado</h2>
+    <p>A música e o jogo pararam.<br>Quando quiser, é só continuar.</p>
+    <div class="botoes">
+      <button class="btn btn-ouro" id="btn-continuar">▶ Continuar</button>
+      <button class="btn btn-marinho" id="btn-sair">Sair do jogo</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIM -->
+<div class="sobreposicao" id="fim">
+  <div class="cartao">
+    <img src="assets/capa.jpg" alt="Papaleguas ao lado da moto">
+    <h2>Fim de jogo</h2>
+    <p>Pontuação final</p>
+    <div class="pontuacao" id="pontuacao-final">0</div>
+    <p id="mensagem-final">Você é o rei do mototáxi de Avaré!</p>
+    <div class="botoes">
+      <button class="btn btn-ouro" id="btn-de-novo">↻ Jogar de novo</button>
+      <button class="btn btn-marinho" id="btn-voltar">Voltar ao início</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const palco=$("palco"),papaEl=$("papa"),balaoNpc=$("balao-npc"),balaoPapa=$("balao-papa");
+const ASSETS=["papa-parado.png","papa-anda1.png","papa-anda2.png","papa-corre.png",
+"passageira-anda1.png","passageira-anda2.png","passageira-acena.png",
+"passageiro-anda1.png","passageiro-anda2.png","passageiro-acena.png",
+"colega-anda1.png","colega-anda2.png","colega-acena.png","cenario-ponto.jpg","capa.jpg"];
+ASSETS.forEach(a=>{const i=new Image();i.src="assets/"+a;});
+
+const PERSONAGENS=[
+ {tipo:"passageira",nome:"Passageira",fala:"Oi, Papaleguas! Preciso de uma corrida até o centro. Você me leva?",
+  resposta:"Oi! Claro que levo! Sobe aí, com capacete e segurança, que a gente chega rapidinho!",
+  vozFala:"assets/voz-passageira.mp3",vozResposta:"assets/voz-papa-passageira.mp3"},
+ {tipo:"passageiro",nome:"Passageiro",fala:"Boa noite, Papaleguas! Quanto fica até a rodoviária?",
+  resposta:"Boa noite! Fica baratinho e eu chego voando. Bora lá!",
+  vozFala:"assets/voz-passageiro.mp3",vozResposta:"assets/voz-papa-passageiro.mp3"},
+ {tipo:"colega",nome:"Colega mototaxista",fala:"E aí, Papaleguas! Hoje o ponto tá movimentado, hein?",
+  resposta:"E aí, parceiro! Tá sim! Bora trabalhar, que Avaré não para!",
+  vozFala:"assets/voz-colega.mp3",vozResposta:"assets/voz-papa-colega.mp3"}
+];
+
+let jogando=false,pausado=false,pontos=0,fase=1,tempo=90,conversas=0;
+let papa={x:50,dir:1,quadro:0,passo:0};
+let npcs=[],proximoTipo=0,tempoSpawn=0,conversando=false;
+let teclas={esquerda:false,direita:false,correr:false};
+let ultimo=0,acumulaTempo=0;
+const musica=new Audio("assets/musica.mp3");musica.loop=true;musica.volume=.32;
+let vozAtual=null;
+
+function tocarVoz(src,aoTerminar){
+  pararVoz();
+  vozAtual=new Audio(src);
+  let feito=false;
+  const fim=()=>{if(!feito){feito=true;aoTerminar&&aoTerminar();}};
+  vozAtual.addEventListener("ended",fim);
+  vozAtual.addEventListener("error",fim);
+  vozAtual.play().catch(()=>setTimeout(fim,1600));
+  setTimeout(fim,9000);
+}
+function pararVoz(){if(vozAtual){try{vozAtual.pause();}catch(e){}vozAtual=null;}}
+
+function mostrarTela(id){
+  document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa"));
+  $(id).classList.add("ativa");
+}
+function atualizarHud(){
+  $("hud-pontos").textContent=pontos;
+  $("hud-fase").textContent=fase;
+  $("hud-tempo").textContent=Math.max(0,Math.ceil(tempo));
+}
+
+function novoNpc(){
+  const dados=PERSONAGENS[proximoTipo%PERSONAGENS.length];proximoTipo++;
+  const daEsquerda=Math.random()<.5;
+  const el=document.createElement("img");
+  el.className="personagem npc";el.alt=dados.nome;
+  el.src="assets/"+dados.tipo+"-anda1.png";
+  palco.appendChild(el);
+  npcs.push({dados,el,x:daEsquerda?-8:108,dir:daEsquerda?1:-1,
+    velocidade:7+Math.random()*3+fase*1.2,quadro:0,passo:0,estado:"andando"});
+}
+
+function balao(el,texto,x,y){
+  el.textContent=texto;el.style.display="block";
+  el.style.left=Math.min(72,Math.max(28,x))+"%";el.style.top=y+"%";
+}
+function esconderBaloes(){balaoNpc.style.display="none";balaoPapa.style.display="none";}
+
+function conversar(npc){
+  conversando=true;npc.estado="conversando";
+  npc.el.src="assets/"+npc.dados.tipo+"-acena.png";
+  npc.el.classList.toggle("espelhado",npc.x>papa.x);
+  papaEl.src="assets/papa-parado.png";
+  papaEl.classList.toggle("espelhado",npc.x<papa.x);
+  balao(balaoNpc,npc.dados.fala,npc.x,34);
+  tocarVoz(npc.dados.vozFala,()=>{
+    if(!jogando)return;
+    balaoNpc.style.display="none";
+    balao(balaoPapa,npc.dados.resposta,papa.x,30);
+    tocarVoz(npc.dados.vozResposta,()=>{
+      if(!jogando)return;
+      esconderBaloes();
+      pontos+=10;conversas++;atualizarHud();
+      const fl=document.createElement("div");
+      fl.className="pontos-voando";fl.textContent="+10 pontos";
+      fl.style.left=papa.x+"%";fl.style.top="42%";palco.appendChild(fl);
+      setTimeout(()=>fl.remove(),1500);
+      npc.estado="indo-embora";
+      npc.dir=npc.x<50?-1:1;
+      conversando=false;
+      if(conversas%3===0)subirFase();
+    });
+  });
+}
+function subirFase(){
+  fase++;atualizarHud();
+  $("aviso-fase-texto").textContent="Fase "+fase+"!";
+  $("aviso-fase").style.display="flex";
+  tocarVoz("assets/voz-fase.mp3");
+  setTimeout(()=>$("aviso-fase").style.display="none",1800);
+}
+
+function passoJogo(agora){
+  if(!jogando)return;
+  requestAnimationFrame(passoJogo);
+  const dt=Math.min(.05,(agora-ultimo)/1000||0);ultimo=agora;
+  if(pausado)return;
+  tempo-=dt;acumulaTempo+=dt;
+  if(acumulaTempo>=.25){acumulaTempo=0;atualizarHud();}
+  if(tempo<=0){terminar();return;}
+
+  // Papaleguas anda/corre com as pernas se mexendo
+  if(!conversando){
+    const mov=(teclas.direita?1:0)-(teclas.esquerda?1:0);
+    if(mov!==0){
+      papa.dir=mov;
+      const vel=teclas.correr?34:17;
+      papa.x=Math.min(94,Math.max(6,papa.x+mov*vel*dt));
+      papa.passo+=dt*(teclas.correr?11:7);
+      if(papa.passo>=1){papa.passo=0;papa.quadro=1-papa.quadro;}
+      papaEl.src=teclas.correr?"assets/papa-corre.png":
+        "assets/papa-anda"+(papa.quadro+1)+".png";
+      papaEl.classList.toggle("espelhado",mov<0);
+    }else{
+      papaEl.src="assets/papa-parado.png";
+    }
+  }
+  papaEl.style.left=papa.x+"%";
+
+  // personagens andando pelo ponto
+  tempoSpawn-=dt;
+  const maxNpcs=Math.min(2+fase,4);
+  if(tempoSpawn<=0&&npcs.length<maxNpcs){novoNpc();tempoSpawn=Math.max(1.2,3.4-fase*.5);}
+  for(const npc of[...npcs]){
+    if(npc.estado!=="conversando"){
+      npc.x+=npc.dir*npc.velocidade*dt;
+      npc.passo+=dt*6;
+      if(npc.passo>=1){npc.passo=0;npc.quadro=1-npc.quadro;
+        npc.el.src="assets/"+npc.dados.tipo+"-anda"+(npc.quadro+1)+".png";}
+      npc.el.classList.toggle("espelhado",npc.dir<0);
+    }
+    npc.el.style.left=npc.x+"%";
+    if(npc.estado==="andando"&&!conversando&&Math.abs(npc.x-papa.x)<13){
+      conversar(npc);
+    }
+    if(npc.x<-14||npc.x>114){npc.el.remove();npcs=npcs.filter(n=>n!==npc);}
+  }
+}
+
+function comecar(){
+  pontos=0;fase=1;tempo=90;conversas=0;proximoTipo=0;tempoSpawn=0;
+  conversando=false;pausado=false;jogando=true;
+  papa={x:50,dir:1,quadro:0,passo:0};
+  npcs.forEach(n=>n.el.remove());npcs=[];
+  esconderBaloes();atualizarHud();
+  $("fim").classList.remove("ativa");$("pausa").classList.remove("ativa");
+  mostrarTela("tela-jogo");
+  papaEl.src="assets/papa-parado.png";papaEl.style.left="50%";
+  musica.currentTime=0;musica.play().catch(()=>{});
+  tocarVoz("assets/voz-abertura.mp3");
+  ultimo=performance.now();
+  requestAnimationFrame(passoJogo);
+  novoNpc();
+}
+function terminar(){
+  jogando=false;pararVoz();musica.pause();esconderBaloes();
+  $("pontuacao-final").textContent=pontos;
+  $("mensagem-final").textContent=pontos>=60?
+    "Você é o rei do mototáxi de Avaré! Parabéns, Papaleguas!":
+    pontos>=30?"Muito bem! O ponto de Avaré agradece!":
+    "Bom começo! Jogue de novo e pegue mais corridas!";
+  $("fim").classList.add("ativa");
+  tocarVoz("assets/voz-fim.mp3");
+}
+function sair(){
+  jogando=false;pausado=false;pararVoz();musica.pause();musica.currentTime=0;
+  esconderBaloes();
+  $("pausa").classList.remove("ativa");$("fim").classList.remove("ativa");
+  mostrarTela("tela-inicio");
+}
+
+$("btn-jogar").addEventListener("click",comecar);
+$("btn-de-novo").addEventListener("click",comecar);
+$("btn-voltar").addEventListener("click",sair);
+$("btn-sair").addEventListener("click",sair);
+$("btn-pausar").addEventListener("click",()=>{
+  if(!jogando)return;pausado=true;
+  musica.pause();if(vozAtual)vozAtual.pause();
+  $("pausa").classList.add("ativa");
+});
+$("btn-continuar").addEventListener("click",()=>{
+  pausado=false;$("pausa").classList.remove("ativa");
+  musica.play().catch(()=>{});
+  if(vozAtual)vozAtual.play().catch(()=>{});
+  ultimo=performance.now();
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&jogando&&!pausado)$("btn-pausar").click();
+});
+
+function segurar(id,chave){
+  const el=$(id);
+  const liga=e=>{e.preventDefault();teclas[chave]=true;el.classList.add("pressionado");};
+  const desliga=()=>{teclas[chave]=false;el.classList.remove("pressionado");};
+  el.addEventListener("pointerdown",liga);
+  el.addEventListener("pointerup",desliga);
+  el.addEventListener("pointerleave",desliga);
+  el.addEventListener("pointercancel",desliga);
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+}
+segurar("btn-esquerda","esquerda");
+segurar("btn-direita","direita");
+segurar("btn-correr","correr");
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft")teclas.esquerda=true;
+  if(e.key==="ArrowRight")teclas.direita=true;
+  if(e.key==="Shift")teclas.correr=true;
+});
+document.addEventListener("keyup",e=>{
+  if(e.key==="ArrowLeft")teclas.esquerda=false;
+  if(e.key==="ArrowRight")teclas.direita=false;
+  if(e.key==="Shift")teclas.correr=false;
+});
+
+let conviteInstalar=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();conviteInstalar=e;$("btn-instalar").style.display="block";
+});
+$("btn-instalar").addEventListener("click",async()=>{
+  if(!conviteInstalar)return;
+  conviteInstalar.prompt();await conviteInstalar.userChoice;
+  conviteInstalar=null;$("btn-instalar").style.display="none";
+});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
